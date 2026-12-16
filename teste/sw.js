@@ -1,5 +1,5 @@
 // Service worker: abre o app sem internet e busca a versão nova quando há conexão.
-var VERSAO = 'v2.2.0';
+var VERSAO = 'v2.3.0';
 var CACHE = 'treino-' + VERSAO;
 var ARQUIVOS = ['./', 'index.html', 'config.js', 'manifest.webmanifest', 'icone-192.png', 'icone-512.png'];
 
@@ -25,5 +25,43 @@ self.addEventListener('fetch', function (e) {
     }, function () {
       clearTimeout(t); doCache().then(function (r) { if (!resolvido) { resolvido = true; resolve(r || Response.error()); } });
     });
+  }));
+});
+
+// ---- Avisos: lembretes de água (push) e botão "Tomei 1 copo" ----
+self.addEventListener('push', function (e) {
+  var d = {};
+  try { d = e.data ? e.data.json() : {}; } catch (x) { d = { titulo: 'Treino', corpo: e.data ? e.data.text() : '' }; }
+  var op = { body: d.corpo || '', icon: 'icone-192.png', badge: 'icone-192.png', tag: d.tipo || 'aviso', renotify: true, vibrate: [200, 100, 200], data: d };
+  if (d.tipo === 'agua') op.actions = [{ action: 'copo', title: '💧 Tomei 1 copo' }];
+  e.waitUntil(self.registration.showNotification(d.titulo || 'Treino', op));
+});
+
+function lerCfg() {
+  return caches.open('cfg-app').then(function (c) { return c.match('cfg'); }).then(function (r) { return r ? r.json() : null; });
+}
+function avisarApps() {
+  return self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(function (cs) { cs.forEach(function (c) { c.postMessage({ tipo: 'recarregar' }); }); });
+}
+
+self.addEventListener('notificationclick', function (e) {
+  var n = e.notification; n.close();
+  if (e.action === 'copo') {
+    e.waitUntil(lerCfg().then(function (cfg) {
+      if (!cfg) throw new Error('sem_cfg');
+      return fetch(cfg.api, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ acao: 'aguaMais', chave: cfg.chave, n: 1 }) });
+    }).then(function (r) { return r.json(); }).then(function (j) {
+      if (!j || !j.ok) throw new Error((j && j.erro) || 'erro');
+      var c = j.data.copos, m = j.data.metaC;
+      avisarApps();
+      return self.registration.showNotification(c >= m ? '🎉 Meta de água batida!' : '💧 Copo registrado', { body: c + ' de ' + m + ' copos hoje' + (c >= m ? '. A Olivinha aprova. 😺' : '.'), icon: 'icone-192.png', badge: 'icone-192.png', tag: 'agua', silent: true, data: { tipo: 'agua-ok' } });
+    }).catch(function () {
+      return self.registration.showNotification('Não deu para registrar', { body: 'Abra o app e marque o copo por lá.', icon: 'icone-192.png', badge: 'icone-192.png', tag: 'agua', data: { tipo: 'erro' } });
+    }));
+    return;
+  }
+  e.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(function (cs) {
+    for (var i = 0; i < cs.length; i++) { if ('focus' in cs[i]) return cs[i].focus(); }
+    return self.clients.openWindow('./');
   }));
 });

@@ -1,5 +1,5 @@
 // Service worker: abre o app sem internet e busca a versão nova quando há conexão.
-var VERSAO = 'v2.4.0';
+var VERSAO = 'v2.4.1';
 var CACHE = 'treino-' + VERSAO;
 var ARQUIVOS = ['./', 'index.html', 'config.js', 'manifest.webmanifest', 'icone-192.png', 'icone-512.png', 'badge.png'];
 
@@ -34,7 +34,14 @@ self.addEventListener('push', function (e) {
   try { d = e.data ? e.data.json() : {}; } catch (x) { d = { titulo: 'Treino', corpo: e.data ? e.data.text() : '' }; }
   var op = { body: d.corpo || '', icon: 'icone-192.png', badge: 'badge.png', tag: d.tipo || 'aviso', renotify: true, vibrate: [200, 100, 200], data: d };
   if (d.tipo === 'agua') op.actions = [{ action: 'copo', title: '💧 Tomei 1 copo' }];
-  e.waitUntil(self.registration.showNotification(d.titulo || 'Treino', op));
+  // Diagnóstico: avisa a planilha que o celular recebeu o push (aba Log, tipo push_recebido).
+  var diag = lerCfg().then(function (cfg) {
+    if (!cfg) return;
+    return fetch(cfg.api, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ acao: 'registrar', chave: cfg.chave, tipo: 'push_recebido', mensagem: (d.tipo || '') + ' · permissão ' + (self.Notification ? Notification.permission : '?'), versao: VERSAO, canal: cfg.canal || '' }) });
+  }).catch(function () {});
+  e.waitUntil(Promise.all([self.registration.showNotification(d.titulo || 'Treino', op).catch(function (err) {
+    return lerCfg().then(function (cfg) { if (cfg) return fetch(cfg.api, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ acao: 'registrar', chave: cfg.chave, tipo: 'erro_push', mensagem: String(err), versao: VERSAO, canal: cfg.canal || '' }) }); });
+  }), diag]));
 });
 
 function lerCfg() {

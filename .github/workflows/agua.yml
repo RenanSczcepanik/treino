@@ -4,6 +4,8 @@ on:
   schedule:
     # 9h, 11h, 13h, 15h, 17h e 19h no horário de Brasília (UTC-3)
     - cron: '0 12,14,16,18,20,22 * * *'
+    # Dia 1 de cada mês: registra atividade para o GitHub não pausar os lembretes
+    - cron: '17 3 1 * *'
   workflow_dispatch:
     inputs:
       forcar:
@@ -13,6 +15,7 @@ on:
 
 jobs:
   lembrar:
+    if: github.event.schedule != '17 3 1 * *'
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
@@ -26,3 +29,18 @@ jobs:
           VAPID_PRIVATE: ${{ secrets.VAPID_PRIVATE }}
           ROBO_CHAVE: ${{ secrets.ROBO_CHAVE }}
           FORCAR: ${{ inputs.forcar }}
+
+  manter-ativo:
+    if: github.event.schedule == '17 3 1 * *'
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          date -u +%Y-%m-%d > .github/ultima-atividade.txt
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add .github/ultima-atividade.txt
+          git commit -m "Mantém os lembretes ativos" && git push || echo "nada a fazer"

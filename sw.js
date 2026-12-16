@@ -1,7 +1,7 @@
 // Service worker: abre o app sem internet e busca a versão nova quando há conexão.
-var VERSAO = 'v2.3.1';
+var VERSAO = 'v2.3.2';
 var CACHE = 'treino-' + VERSAO;
-var ARQUIVOS = ['./', 'index.html', 'config.js', 'manifest.webmanifest', 'icone-192.png', 'icone-512.png'];
+var ARQUIVOS = ['./', 'index.html', 'config.js', 'manifest.webmanifest', 'icone-192.png', 'icone-512.png', 'badge.png'];
 
 self.addEventListener('install', function (e) {
   e.waitUntil(caches.open(CACHE).then(function (c) { return c.addAll(ARQUIVOS); }).then(function () { return self.skipWaiting(); }));
@@ -32,7 +32,7 @@ self.addEventListener('fetch', function (e) {
 self.addEventListener('push', function (e) {
   var d = {};
   try { d = e.data ? e.data.json() : {}; } catch (x) { d = { titulo: 'Treino', corpo: e.data ? e.data.text() : '' }; }
-  var op = { body: d.corpo || '', icon: 'icone-192.png', badge: 'icone-192.png', tag: d.tipo || 'aviso', renotify: true, vibrate: [200, 100, 200], data: d };
+  var op = { body: d.corpo || '', icon: 'icone-192.png', badge: 'badge.png', tag: d.tipo || 'aviso', renotify: true, vibrate: [200, 100, 200], data: d };
   if (d.tipo === 'agua') op.actions = [{ action: 'copo', title: '💧 Tomei 1 copo' }];
   e.waitUntil(self.registration.showNotification(d.titulo || 'Treino', op));
 });
@@ -54,9 +54,9 @@ self.addEventListener('notificationclick', function (e) {
       if (!j || !j.ok) throw new Error((j && j.erro) || 'erro');
       var c = j.data.copos, m = j.data.metaC;
       avisarApps();
-      return self.registration.showNotification(c >= m ? '🎉 Meta de água batida!' : '💧 Copo registrado', { body: c + ' de ' + m + ' copos hoje' + (c >= m ? '. A Olivinha aprova. 😺' : '.'), icon: 'icone-192.png', badge: 'icone-192.png', tag: 'agua', silent: true, data: { tipo: 'agua-ok' } });
+      return self.registration.showNotification(c >= m ? '🎉 Meta de água batida!' : '💧 Copo registrado', { body: c + ' de ' + m + ' copos hoje' + (c >= m ? '. A Olivinha aprova. 😺' : '.'), icon: 'icone-192.png', badge: 'badge.png', tag: 'agua', silent: true, data: { tipo: 'agua-ok' } });
     }).catch(function () {
-      return self.registration.showNotification('Não deu para registrar', { body: 'Abra o app e marque o copo por lá.', icon: 'icone-192.png', badge: 'icone-192.png', tag: 'agua', data: { tipo: 'erro' } });
+      return self.registration.showNotification('Não deu para registrar', { body: 'Abra o app e marque o copo por lá.', icon: 'icone-192.png', badge: 'badge.png', tag: 'agua', data: { tipo: 'erro' } });
     }));
     return;
   }

@@ -1,5 +1,5 @@
 // Service worker: abre o app sem internet e busca a versão nova quando há conexão.
-var VERSAO = 'v2.0.2';
+var VERSAO = 'v2.1.0';
 var CACHE = 'treino-' + VERSAO;
 var ARQUIVOS = ['./', 'index.html', 'config.js', 'manifest.webmanifest', 'icone-192.png', 'icone-512.png'];
 

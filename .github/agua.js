@@ -30,7 +30,7 @@ async function chamar(acao, extra) {
   if (!API) throw new Error('config.js sem endereço da API');
   if (!process.env.VAPID_PRIVATE || !process.env.ROBO_CHAVE) throw new Error('Faltam os segredos VAPID_PRIVATE e ROBO_CHAVE');
   webpush.setVapidDetails('https://renansczcepanik.github.io/treino/', VAPID_PUBLIC, process.env.VAPID_PRIVATE);
-  const lista = await chamar('lembretesAgua');
+  const lista = await chamar('lembretesAgua', { forcar });
   let enviados = 0;
   for (const x of lista) {
     if (x.faltam <= 0 && !forcar) { console.log(x.pessoa + ': meta batida, sem lembrete'); continue; }
@@ -47,5 +47,6 @@ async function chamar(acao, extra) {
       if (e.statusCode === 404 || e.statusCode === 410) await chamar('desassinar', { id: x.id });
     }
   }
+  if (!lista.length) console.log('Nada a enviar agora (fora do horário ou lembrete já enviado há pouco).');
   console.log('Lembretes enviados: ' + enviados);
 })().catch(e => { console.error(e.message); process.exit(1); });

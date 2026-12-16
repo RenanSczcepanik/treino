@@ -40,7 +40,7 @@ async function chamar(acao, extra) {
       : 'Meta batida (' + x.copos + ' de ' + x.metaC + '). Isto é só um teste. 😺';
     const payload = JSON.stringify({ tipo: 'agua', titulo: '💧 Hora da água, ' + x.pessoa, corpo });
     try {
-      await webpush.sendNotification(x.sub, payload, { TTL: 3600, urgency: 'normal' });
+      await webpush.sendNotification(x.sub, payload, { TTL: 7200, urgency: 'high' });
       enviados++; console.log(x.pessoa + ': enviado');
     } catch (e) {
       console.log(x.pessoa + ': falhou (' + e.statusCode + ')');

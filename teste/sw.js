@@ -1,5 +1,5 @@
 // Service worker: abre o app sem internet e busca a versão nova quando há conexão.
-var VERSAO = 'v2.5.0';
+var VERSAO = 'v2.6.0';
 var CACHE = 'treino-' + VERSAO;
 var ARQUIVOS = ['./', 'index.html', 'config.js', 'manifest.webmanifest', 'icone-192.png', 'icone-512.png', 'badge.png'];
 
@@ -30,12 +30,23 @@ self.addEventListener('fetch', function (e) {
 
 // ---- Avisos: lembretes de água (push) e botão "Tomei 1 copo" ----
 self.addEventListener('push', function (e) {
+  // Push sem conteúdo = fim do descanso (enviado pelo servidor na hora exata).
+  if (!e.data) {
+    e.waitUntil(lerCfg().then(function (cfg) {
+      cfg = cfg || {};
+      return self.registration.showNotification('⏱️ Descanso acabou', {
+        body: 'Bora para a próxima série 💪', icon: 'icone-192.png', badge: 'badge.png', tag: 'descanso', renotify: true,
+        silent: cfg.som === false, vibrate: cfg.vibrar === false ? undefined : [600, 150, 600, 150, 900], data: { tipo: 'descanso' }
+      });
+    }));
+    return;
+  }
   var d = {};
   try { d = e.data ? e.data.json() : {}; } catch (x) { d = { titulo: 'Treino', corpo: e.data ? e.data.text() : '' }; }
   var op = { body: d.corpo || '', icon: 'icone-192.png', badge: 'badge.png', tag: d.tipo || 'aviso', renotify: true, vibrate: [200, 100, 200], data: d };
   if (d.tipo === 'agua') op.actions = [{ action: 'copo', title: '💧 Tomei 1 copo' }];
   // Diagnóstico: avisa a planilha que o celular recebeu o push (aba Log, tipo push_recebido).
-  var diag = lerCfg().then(function (cfg) {
+  var diag = d.tipo !== 'agua' ? Promise.resolve() : lerCfg().then(function (cfg) {
     if (!cfg) return;
     return fetch(cfg.api, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ acao: 'registrar', chave: cfg.chave, tipo: 'push_recebido', mensagem: (d.tipo || '') + ' · permissão ' + (self.Notification ? Notification.permission : '?'), versao: VERSAO, canal: cfg.canal || '' }) });
   }).catch(function () {});

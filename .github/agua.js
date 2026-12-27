@@ -33,12 +33,20 @@ async function chamar(acao, extra) {
   const lista = await chamar('lembretesAgua', { forcar });
   let enviados = 0;
   for (const x of lista) {
-    if (x.faltam <= 0 && !forcar) { console.log(x.pessoa + ': meta batida, sem lembrete'); continue; }
+    // Compatível com a API antiga (copos) e a nova (ml)
+    const temMl = x.faltamMl !== undefined;
+    const faltando = temMl ? x.faltamMl : x.faltam;
+    if (faltando <= 0 && !forcar) { console.log(x.pessoa + ': meta batida, sem lembrete'); continue; }
     const frase = FRASES[(new Date().getUTCHours() + x.pessoa.length) % FRASES.length];
-    const corpo = x.faltam > 0
+    const L = v => (Math.round(v / 100) / 10).toString().replace('.', ',') + ' L';
+    let corpo;
+    if (temMl) corpo = faltando > 0
+      ? 'Você está em ' + L(x.ml) + ' de ' + L(x.meta) + '. Faltam ' + L(x.faltamMl) + ' (≈ ' + x.faltam + ' × ' + x.dose + ' ml). ' + frase
+      : 'Meta batida (' + L(x.ml) + ' de ' + L(x.meta) + '). Isto é só um teste. 😺';
+    else corpo = faltando > 0
       ? 'Você está em ' + x.copos + ' de ' + x.metaC + ' copos. Faltam ' + x.faltam + '. ' + frase
       : 'Meta batida (' + x.copos + ' de ' + x.metaC + '). Isto é só um teste. 😺';
-    const payload = JSON.stringify({ tipo: 'agua', titulo: '💧 Hora da água, ' + x.pessoa, corpo });
+    const payload = JSON.stringify({ tipo: 'agua', titulo: '💧 Hora da água, ' + x.pessoa, corpo, dose: x.dose || 250 });
     try {
       await webpush.sendNotification(x.sub, payload, { TTL: 7200, urgency: 'high' });
       enviados++; console.log(x.pessoa + ': enviado');

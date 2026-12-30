@@ -1,7 +1,7 @@
 // Service worker: abre o app sem internet e busca a versão nova quando há conexão.
-var VERSAO = 'v2.8.0';
+var VERSAO = 'v2.9.0';
 var CACHE = 'treino-' + VERSAO;
-var ARQUIVOS = ['./', 'index.html', 'config.js', 'manifest.webmanifest', 'icone-192.png', 'icone-512.png', 'badge.png'];
+var ARQUIVOS = ['./', 'index.html', 'config.js', 'manifest.webmanifest', 'icone-192.png', 'icone-512.png', 'badge.png', 'icone-agua.png'];
 
 self.addEventListener('install', function (e) {
   e.waitUntil(caches.open(CACHE).then(function (c) { return c.addAll(ARQUIVOS); }).then(function () { return self.skipWaiting(); }));
@@ -86,7 +86,9 @@ self.addEventListener('notificationclick', function (e) {
         var obj = { id: id, data: dt, pessoa: p, copos: (parseInt(r.copos, 10) || 0) + 1, ml: mlAnt + dose, registros: regs + hora + '|' + dose };
         var cfgs = {}; (j.data.Config || []).forEach(function (c) { cfgs[c.chave] = c.valor; });
         var meta = parseFloat(String(cfgs[p === 'Renan' ? 'agua_renan_ml' : 'agua_micheli_ml'] || '2000').replace(',', '.')) || 2000;
-        return post({ acao: 'lote', chave: cfg.chave, ops: [{ t: 'upsert', table: 'Agua', obj: obj }] }).then(function () { return { ml: obj.ml, meta: meta, hora: hora }; });
+        return post({ acao: 'lote', chave: cfg.chave, ops: [{ t: 'upsert', table: 'Agua', obj: obj }] }).then(function () {
+          return caches.open('cfg-app').then(function (c) { return c.put('agua-sw', new Response(JSON.stringify({ t: Date.now(), obj: obj }))); }).catch(function () {}).then(function () { return { ml: obj.ml, meta: meta, hora: hora }; });
+        });
       });
     }).then(function (res) {
       var L = function (v) { return (Math.round(v / 10) / 100).toFixed(2).replace(/\.?0+$/, '').replace('.', ',') + ' L'; };
